@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>ShopMate launch-screen image</title>
+  <desc>Native launch-screen artwork for the Warm White (#FAF8F3) background: gold disc (62.5% of the canvas) with the bag scaled 0.6965, on transparency, inside the central two-thirds Android 12+ shows.</desc>
+  <circle cx="512.0" cy="512.0" r="320.00" fill="#F4B400"/><g transform="translate(155.392 155.392) scale(0.6965)"><path d="M394.24 437.76 V386.56 A117.76 117.76 0 0 1 629.76 386.56 V437.76" fill="none" stroke="#084C38" stroke-width="92.16"/><rect x="225.28" y="391.68" width="573.44" height="409.60" rx="96.00" fill="#084C38"/></g>
+</svg>
