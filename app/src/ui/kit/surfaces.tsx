@@ -44,10 +44,13 @@ export function StatusBadge({ label, tone }: { label: string; tone: StatusTone }
   );
 }
 
-/** Filter and choice chips: a tick and a tint when selected (never colour alone). */
-export function Chip({ label, selected, onPress, icon: Glyph }: { label: string; selected: boolean; onPress: () => void; icon?: Icon }) {
+/**
+ * Filter and choice chips: a tick and a tint when selected (never colour alone). `role="radio"`
+ * for one-of-several choices (e.g. the type of shop), so screen readers announce them as such.
+ */
+export function Chip({ label, selected, onPress, icon: Glyph, role = 'button' }: { label: string; selected: boolean; onPress: () => void; icon?: Icon; role?: 'button' | 'radio' }) {
   return (
-    <PressableScale accessibilityRole="button" accessibilityState={{ selected }} accessibilityLabel={label} onPress={onPress}
+    <PressableScale accessibilityRole={role} accessibilityState={role === 'radio' ? { checked: selected, selected } : { selected }} accessibilityLabel={label} onPress={onPress}
       hitSlop={{ top: 4, bottom: 4 }} style={[styles.chip, selected ? styles.chipSelected : styles.chipIdle]}>
       {selected ? <CheckIcon colour={color.brand} size={16} /> : Glyph ? <Glyph colour={color.textSecondary} size={16} /> : null}
       <AppText variant="caption" tone={selected ? 'brand' : 'textPrimary'} style={selected ? styles.chipTextSelected : styles.chipText}>{label}</AppText>

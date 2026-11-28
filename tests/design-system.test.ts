@@ -56,13 +56,17 @@ describe('Design system v2 and gallery (Stage 1C-3.2)', () => {
     expect(kitFiles.find((f) => f.name === 'TextField.tsx')!.src).toContain("'autoFocus'");
   });
 
-  it('DS-06 (1C-3.3): only the approved screens are redesigned; sign-in and onboarding (1C-3.4) still use the v1 kit', () => {
-    const later = ['WelcomeScreen', 'LogInScreen', 'SignUpScreen', 'CheckEmailScreen', 'SetNewPasswordScreen', 'ShopSetupScreen', 'ConfigErrorScreen'];
-    for (const name of later) expect(read(join(app, 'src/screens', `${name}.tsx`)), name).not.toMatch(/ui\/kit/);
+  it('DS-06 (1C-3.4): every screen is on the v2 kit, including sign-in and onboarding; none uses the v1 kit', () => {
+    const screens = [join(app, 'src/AppRoot.tsx'), ...walk(join(app, 'src/screens')).filter((p) => p.endsWith('.tsx') && !p.includes(join('src', 'screens', 'dev')))];
+    for (const p of screens) {
+      const src = read(p);
+      expect(src, p).toMatch(/ui\/kit/);
+      expect(src, p).not.toMatch(/ui\/components'|ui\/surfaces'|ui\/icons'|ui\/theme'/);
+    }
   });
 
-  it('DS-11 (1C-3.3): the redesigned screens use only the kit and v2 tokens: no hard-coded colours or font sizes, no v1 styling', () => {
-    const redesigned = [join(app, 'src/screens/HomeScreen.tsx'), ...walk(join(app, 'src/screens/products')).filter((p) => p.endsWith('.tsx'))];
+  it('DS-11 (1C-3.3, widened in 1C-3.4): every screen uses only the kit and v2 tokens: no hard-coded colours or font sizes, no v1 styling', () => {
+    const redesigned = [join(app, 'src/AppRoot.tsx'), ...walk(join(app, 'src/screens')).filter((p) => p.endsWith('.tsx') && !p.includes(join('src', 'screens', 'dev')))];
     for (const p of redesigned) {
       const src = code(read(p));
       expect(src.match(/#[0-9A-Fa-f]{3,8}\b/g) ?? [], p).toEqual([]);

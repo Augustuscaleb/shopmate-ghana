@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { Button, Field, Notice, Screen } from '../ui/components';
+import { BrandedScreen, Button, Notice, TextField } from '../ui/kit';
 import { checkPassword } from '../auth/passwordPolicy';
 import { authErrorMessage } from '../auth/messages';
 
-/** Reached from a password-reset email link (PKCE recovery session). */
+/** Reached from a password-reset email link (PKCE recovery session). Stage 1C-3.4: on the v2 kit; logic unchanged. */
 export function SetNewPasswordScreen({ client, email, onDone }: { client: SupabaseClient; email: string; onDone: () => void }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string>();
@@ -22,10 +22,10 @@ export function SetNewPasswordScreen({ client, email, onDone }: { client: Supaba
   }
 
   return (
-    <Screen title="Choose a new password">
-      <Field label="New password" value={password} onChangeText={setPassword} password error={error} hint="At least 8 characters. Avoid common passwords." autoCapitalize="none" autoComplete="new-password" />
+    <BrandedScreen title="Choose a new password"
+      footer={<Button label="Save new password" size="large" fullWidth onPress={save} busy={busy} />}>
+      <TextField label="New password" value={password} onChangeText={setPassword} password error={error} hint="At least 8 characters. Avoid common passwords." autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" />
       {error ? null : <Notice text="After saving, you will stay logged in on this phone." />}
-      <Button label="Save new password" onPress={save} busy={busy} />
-    </Screen>
+    </BrandedScreen>
   );
 }

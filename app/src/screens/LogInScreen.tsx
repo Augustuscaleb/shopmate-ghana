@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { Button, Field, Notice, Screen } from '../ui/components';
+import { BrandedScreen, Button, Notice, TextAction, TextField } from '../ui/kit';
 import { validateEmail } from '../auth/validation';
 import { authErrorMessage, MSG } from '../auth/messages';
 import { RESET_PASSWORD_URL } from '../auth/deepLinks';
 
 type Props = { client: SupabaseClient; onBack: () => void };
 
-/** S-03 Log in and Forgot password. Errors never reveal whether an email has an account (SEC-03). */
+/**
+ * S-03 Log in and Forgot password. Errors never reveal whether an email has an account (SEC-03).
+ * Stage 1C-3.4: on the v2 kit; the sign-in and reset logic is unchanged.
+ */
 export function LogInScreen({ client, onBack }: Props) {
   const [mode, setMode] = useState<'login' | 'forgot'>('login');
   const [email, setEmail] = useState('');
@@ -44,23 +47,26 @@ export function LogInScreen({ client, onBack }: Props) {
 
   if (mode === 'forgot') {
     return (
-      <Screen title="Reset your password" subtitle="We will email you a link to choose a new password.">
-        <Field label="Email" value={email} onChangeText={setEmail} error={emailError} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+      <BrandedScreen title="Reset your password" subtitle="We will email you a link to choose a new password."
+        onBack={() => { setMode('login'); setMessage(undefined); }} backLabel="Back to log in"
+        footer={<Button label="Send reset link" size="large" fullWidth onPress={sendReset} busy={busy} />}>
+        <TextField label="Email" value={email} onChangeText={setEmail} error={emailError} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
         {message ? <Notice tone={message.tone} text={message.text} /> : null}
-        <Button label="Send reset link" onPress={sendReset} busy={busy} />
-        <Button label="Back to log in" kind="link" onPress={() => { setMode('login'); setMessage(undefined); }} />
-      </Screen>
+      </BrandedScreen>
     );
   }
 
   return (
-    <Screen title="Log in">
-      <Field label="Email" value={email} onChangeText={setEmail} error={emailError} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
-      <Field label="Password" value={password} onChangeText={setPassword} password autoCapitalize="none" autoComplete="current-password" textContentType="password" />
+    <BrandedScreen title="Log in" subtitle="Welcome back. Log in to your shop." onBack={onBack}
+      footer={(
+        <>
+          <Button label="Log in" size="large" fullWidth onPress={logIn} busy={busy} />
+          <TextAction label="Forgot password?" onPress={() => { setMode('forgot'); setMessage(undefined); }} />
+        </>
+      )}>
+      <TextField label="Email" value={email} onChangeText={setEmail} error={emailError} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+      <TextField label="Password" value={password} onChangeText={setPassword} password autoCapitalize="none" autoComplete="current-password" textContentType="password" />
       {message ? <Notice tone={message.tone} text={message.text} /> : null}
-      <Button label="Log in" onPress={logIn} busy={busy} />
-      <Button label="Forgot password?" kind="link" onPress={() => { setMode('forgot'); setMessage(undefined); }} />
-      <Button label="Back" kind="link" onPress={onBack} />
-    </Screen>
+    </BrandedScreen>
   );
 }

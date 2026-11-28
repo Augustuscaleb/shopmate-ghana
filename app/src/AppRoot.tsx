@@ -11,7 +11,7 @@ import { AccountService, type Business, type Device } from './services/account';
 import { DashboardService } from './services/dashboard';
 import { PendingRequests } from './services/pendingRequests';
 import { ProductsService } from './services/products';
-import { Loading, Notice, Screen, Button } from './ui/components';
+import { Banner, BrandedLoading, BrandedScreen, Button, TextAction } from './ui/kit';
 import { ConfigErrorScreen } from './screens/ConfigErrorScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { SignUpScreen } from './screens/SignUpScreen';
@@ -77,7 +77,7 @@ function SignedApp({ client }: { client: SupabaseClient }) {
     setGuest({ name: 'welcome' });
   }, [client]);
 
-  if (session === undefined) return <Loading message="Opening ShopMate…" />;
+  if (session === undefined) return <BrandedLoading message="Opening ShopMate…" />;
 
   if (session && recovery) {
     return <SetNewPasswordScreen client={client} email={session.user.email ?? ''} onDone={() => setRecovery(false)} />;
@@ -87,10 +87,9 @@ function SignedApp({ client }: { client: SupabaseClient }) {
   return (
     <>
       {linkError ? (
-        <Screen title="Link problem">
-          <Notice tone="error" text={linkError} />
-          <Button label="OK" onPress={() => setLinkError(undefined)} />
-        </Screen>
+        <BrandedScreen title="Link problem" footer={<Button label="OK" size="large" fullWidth onPress={() => setLinkError(undefined)} />}>
+          <Banner tone="danger" message={linkError} />
+        </BrandedScreen>
       ) : guest.name === 'signup' ? (
         <SignUpScreen client={client} onNeedsEmailConfirmation={(email) => setGuest({ name: 'checkEmail', email })} onBack={() => setGuest({ name: 'welcome' })} />
       ) : guest.name === 'login' ? (
@@ -135,14 +134,18 @@ function OwnerArea({ account, dashboard, products, onSignOut }: {
 
   switch (state.name) {
     case 'loading':
-      return <Loading message="Getting your shop ready…" />;
+      return <BrandedLoading message="Getting your shop ready…" />;
     case 'error':
       return (
-        <Screen title="Can't connect">
-          <Notice tone="error" text={state.message} />
-          <Button label="Try again" onPress={load} />
-          <Button label="Log out" kind="link" onPress={onSignOut} />
-        </Screen>
+        <BrandedScreen title="Can't connect"
+          footer={(
+            <>
+              <Button label="Try again" size="large" fullWidth onPress={load} />
+              <TextAction label="Log out" onPress={onSignOut} />
+            </>
+          )}>
+          <Banner tone="danger" message={state.message} />
+        </BrandedScreen>
       );
     case 'setup':
       return <ShopSetupScreen account={account} onSignOut={onSignOut} onCreated={(b) => finish(b).catch(load)} />;

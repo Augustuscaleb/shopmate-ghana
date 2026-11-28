@@ -364,6 +364,29 @@ Also to repeat after 1C-3.1 (plan §7): D2-11, D2-12, D2-13, MD-09, MD-10 — NO
 | RD-13 | Reduce Motion | NOT TESTED | NOT TESTED |
 | RD-14 | A06 performance with 35+ products | NOT TESTED | n/a (A06 is the reference) |
 
+## Stage 1C-3.4 — Sign-in and onboarding on the v2 kit (re-checks; NOT TESTED)
+
+**Status: no owner-reported device evidence yet; every check below is NOT TESTED for 1C-3.4.** Code: the commit "feat(ui): move sign-in and onboarding to the v2 design system (Stage 1C-3.4)". Plan acceptance: the increment-1 checks D1-01 – D1-12 and the TC-DEV journey steps re-run on the Galaxy A06, and a cold start on the iPhone. The earlier PASS results for these checks were recorded on the previous design and are kept above; they don't count for 1C-3.4.
+
+| ID | Check (short) | Galaxy A06 | iPhone 13 Pro Max |
+|---|---|---|---|
+| D1-01 | Five tabs | NOT TESTED | NOT TESTED |
+| D1-02 | Placeholder tabs | NOT TESTED | NOT TESTED |
+| D1-03 | Selected state, transition and press feedback | NOT TESTED | NOT TESTED |
+| D1-04 | 130 % font size | NOT TESTED | NOT TESTED |
+| D1-05 | Skeleton and pull-to-refresh | NOT TESTED | NOT TESTED |
+| D1-06 | Remove animations on | NOT TESTED | NOT TESTED |
+| D1-07 | Remove animations changed while open or in the background | NOT TESTED | NOT TESTED |
+| D1-08 | Offline banner | NOT TESTED | NOT TESTED |
+| D1-09 | Recovery | NOT TESTED | NOT TESTED |
+| D1-10 | Android Back | NOT TESTED | NOT TESTED |
+| D1-11 | More tab and Log out | NOT TESTED | NOT TESTED |
+| D1-12 | KI-1 cold start | NOT TESTED | NOT TESTED (cold start) |
+| TC-DEV 1 – 11 | Journey: Welcome, sign up (weak then strong password), confirm email, wrong then right log in, shop setup (invalid phone first), Home, cold start, log out, log in again | NOT TESTED | NOT TESTED |
+| SIO-D1 | Password Show / Hide on Log in, Sign up and New password; TalkBack / VoiceOver read it as "Show password" / "Hide password" | NOT TESTED | NOT TESTED |
+| SIO-D2 | Type of shop chips: one selected at a time, with a tick; screen readers announce "radio" and "checked" | NOT TESTED | NOT TESTED |
+| SIO-D3 | Largest text size on Welcome, Log in, Sign up and Shop setup: nothing cut off; the keyboard never hides the field being typed in | NOT TESTED | NOT TESTED |
+
 ## Issues found
 
 | # | Date | Step | What happened | Severity (blocker / major / minor) | Fix (commit) | Re-checked on phone (date) |

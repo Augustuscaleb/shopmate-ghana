@@ -123,7 +123,7 @@ Scope and order: [STAGE-1C-2-EXECUTION-BRIEF.md](stages/STAGE-1C-2-EXECUTION-BRI
 
 **Sequence (owner decision P-1, 25 Nov 2026):**
 1. Increments 1, 2 and 2b are committed (`0f13132`, `f6a405e`, `75f8aa6`).
-2. **Stage 1C-3** ([STAGE-1C-3-PLAN.md](stages/STAGE-1C-3-PLAN.md)) is in progress: 1C-3.1 committed (device checks partly done); 1C-3.2 committed and C-1b approved; 1C-3.3 committed (NOT device-tested). Remaining, in order (plan revision 12): 1C-3.4 sign-in and onboarding → 1C-3.5 responsive layouts and orientation → 1C-3.6 native launch screen and app icon → 1C-3.7 motion and micro-interactions → 1C-3.8 final accessibility, performance and cross-device checks. Each needs its own go-ahead; 1C-3.5 and 1C-3.6 need a new development build.
+2. **Stage 1C-3** ([STAGE-1C-3-PLAN.md](stages/STAGE-1C-3-PLAN.md)) is in progress: 1C-3.1 committed (device checks partly done); 1C-3.2 committed and C-1b approved; 1C-3.3 committed (NOT device-tested); 1C-3.4 sign-in and onboarding committed (NOT device-tested); brand assets committed in `d5cdf4a`. Remaining, in order (plan revision 12): 1C-3.4 device re-checks → 1C-3.5 responsive layouts and orientation → 1C-3.6 native launch screen and app icon → 1C-3.7 motion and micro-interactions → 1C-3.8 final accessibility, performance and cross-device checks. Each needs its own go-ahead; 1C-3.5 and 1C-3.6 need a new development build.
 3. The remaining 1C-2 increments follow Stage 1C-3, in the new design system: S-37 movement history, S-33/34, S-35, S-38, S-39, S-36.
 
 **Multi-device (owner decisions, 25 Nov 2026):** several devices on the same shop account are a **core requirement**, and the plan limit of 1, 2 or 3 devices stays in effect.

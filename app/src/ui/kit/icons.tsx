@@ -209,6 +209,19 @@ export const PersonIcon: Icon = ({ colour, size = 24 }) => {
   );
 };
 
+/** Email: an envelope, its flap drawn as a rotated corner (the same technique as the check mark). */
+export const MailIcon: Icon = ({ colour, size = 24 }) => {
+  const s = stroke(size);
+  const w = size * 0.8, h = size * 0.58, v = w * 0.52;
+  return (
+    <Frame size={size}>
+      <View style={{ width: w, height: h, borderWidth: s, borderColor: colour, borderRadius: s * 1.5, overflow: 'hidden', alignItems: 'center' }}>
+        <View style={{ width: v, height: v, borderRightWidth: s, borderBottomWidth: s, borderColor: colour, transform: [{ rotate: '45deg' }], marginTop: -v * 0.62 }} />
+      </View>
+    </Frame>
+  );
+};
+
 /** The whole set, named, for the gallery. */
 export const ICONS: readonly { name: string; icon: Icon; meaning: string }[] = [
   { name: 'Back', icon: BackIcon, meaning: 'Go back (always with the word "Back")' },
@@ -229,4 +242,5 @@ export const ICONS: readonly { name: string; icon: Icon; meaning: string }[] = [
   { name: 'Today', icon: GridIcon, meaning: 'Today dashboard' },
   { name: 'Reports', icon: ChartIcon, meaning: 'Reports' },
   { name: 'People', icon: PersonIcon, meaning: 'Customers and staff' },
+  { name: 'Email', icon: MailIcon, meaning: 'Email sent or needed' },
 ];
