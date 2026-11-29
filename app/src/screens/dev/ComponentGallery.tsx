@@ -19,7 +19,8 @@ import { useReducedMotion } from '../../ui/useReducedMotion';
 import {
   AppText, BackButton, Banner, Button, Card, Chip, Divider, EmptyState, IconButton, ListRow, ScreenHeader, SectionHeader, Sheet,
   SkeletonRow, SkeletonStat, SkeletonText, Stat, StatusBadge, TextAction, TextField, UpdatedLine, useLayout, useToast,
-  allowsTwoPanes, figuresPerRow, BREAKPOINTS, color, control, radius, space, text, type TextVariant,
+  allowsTwoPanes, figuresPerRow, BREAKPOINTS, bottomPadding, color, control, effectiveWidth, productColumns, radius, sidePadding, space, text,
+  todayLayout, useInsets, type TextVariant,
 } from '../../ui/kit';
 import { BoxIcon, CloseIcon, EditIcon, ICONS, InfoIcon, PlusIcon, SearchIcon } from '../../ui/kit/icons';
 import { FAILING_PAIRS, KIT_PAIRS, contrastRatio, minimumFor, passes } from '../../ui/kit/contrast';
@@ -52,6 +53,7 @@ export function ComponentGallery({ onClose }: { onClose: () => void }) {
   );
 
   const pad = layout.width === 'compact' ? space.md : space.lg;
+  const insets = useInsets();
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />
@@ -60,7 +62,7 @@ export function ComponentGallery({ onClose }: { onClose: () => void }) {
           {SECTIONS.map((s) => <Chip key={s} label={s} selected={active === s} onPress={() => jump(s)} />)}
         </ScrollView>
       </ScreenHeader>
-      <ScrollView ref={scroll} contentContainerStyle={{ padding: pad, paddingBottom: space.xxl * 2 }}>
+      <ScrollView ref={scroll} contentContainerStyle={[sidePadding(pad, insets), { paddingTop: pad, paddingBottom: bottomPadding(space.xxl * 2, insets, true) }]}>
         <View style={styles.column}>
           {block('Overview', 'This screen', 'Development only. Fictitious examples; nothing here touches shop data.', <Overview />)}
           {block('Hierarchy', 'Control hierarchy (B-4)', 'Four levels, lightest to heaviest. Use the lightest level that stays clear.', <Hierarchy onToast={show} />)}
@@ -93,9 +95,12 @@ export function ComponentGallery({ onClose }: { onClose: () => void }) {
 
 function Overview() {
   const layout = useLayout();
+  const insets = useInsets();
   const reduced = useReducedMotion();
   const rows: [string, string][] = [
     ['Screen', `${layout.dp.width} × ${layout.dp.height} dp, ${layout.orientation}`],
+    // Stage 1C-3.5 breakpoint confirmation (plan §6.5 item 5): the real safe-area insets on each edge
+    ['Safe-area insets', `top ${Math.round(insets.top)}, right ${Math.round(insets.right)}, bottom ${Math.round(insets.bottom)}, left ${Math.round(insets.left)} dp`],
     ['Layout class', `${layout.width}${layout.short ? ', short' : ''}`],
     ['Text size', `${Math.round(layout.fontScale * 100)} % of standard`],
     ['Reduce Motion', reduced ? 'On (or not yet known)' : 'Off'],
@@ -471,7 +476,10 @@ function LayoutDemo() {
     ['Width class', `${layout.width} (compact < ${BREAKPOINTS.medium}, medium < ${BREAKPOINTS.expanded}, expanded ≥ ${BREAKPOINTS.expanded} dp)`],
     ['Height', layout.short ? `short (under ${BREAKPOINTS.shortHeight} dp)` : `regular (${BREAKPOINTS.shortHeight} dp or more)`],
     ['Screen padding', `${layout.width === 'compact' ? 16 : 24} dp`],
+    ['Laid out as', effectiveWidth(layout) === layout.width ? layout.width : `${effectiveWidth(layout)} (expanded but short, D-1)`],
     ['Products list and Details side by side', allowsTwoPanes(layout) ? 'Yes' : 'No (one screen at a time)'],
+    ['Product columns', String(productColumns(layout))],
+    ['Today', todayLayout(layout).columns === 2 ? 'Two columns' : 'One column'],
     ['Figures per row', String(figuresPerRow(layout, layout.fontScale))],
   ];
   return (

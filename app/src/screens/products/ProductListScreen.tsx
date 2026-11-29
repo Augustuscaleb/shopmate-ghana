@@ -7,13 +7,14 @@
  * spinner rules are unchanged from increment 2b; only the presentation changed.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, RefreshControl, ScrollView, StyleSheet, View, type ListViewToken } from 'react-native';
 import { useFreshness } from '../../ui/useFreshness';
 import { updatedLabel } from '../../lib/freshness';
 import { FadeIn } from '../../ui/animated';
 import {
   AppText, Banner, Button, Card, Chip, EmptyState, ListRow, Notice, ScreenHeader, SearchField, Sheet, SkeletonRow,
-  StockBadge, TextAction, TextField, UpdatedLine, color, space, useLayout, useToast,
+  StockBadge, TextAction, TextField, UpdatedLine, bottomPadding, color, productColumns, restoreRow, sidePadding, space, useInsets, useLayout, useToast,
+  useTouchesBottom,
 } from '../../ui/kit';
 import { BoxIcon, PlusIcon, SearchIcon, TagIcon } from '../../ui/kit/icons';
 import { useConnectivity } from '../../ui/useConnectivity';
@@ -26,7 +27,9 @@ import {
   planRefresh, refreshFailed, refreshSucceeded, spinnerOnDone, spinnerOnPull, spinnerOnSupersede, type ListState, type SpinnerOwner,
 } from './productListState';
 
-export function ProductListScreen({ businessId, products, onAdd, onOpen, onManageCategories, notice, onNoticeShown, refreshKey, visible }: {
+export function ProductListScreen({ businessId, products, onAdd, onOpen, onManageCategories, notice, onNoticeShown, refreshKey, visible, selectedId = null }: {
+  /** Two-pane tablet layout (1C-3.5): the product shown beside the list, marked as selected. */
+  selectedId?: string | null;
   businessId: string;
   /** On screen (Products tab selected and nothing on top): automatic refreshes run only then. */
   visible: boolean;
@@ -157,8 +160,43 @@ export function ProductListScreen({ businessId, products, onAdd, onOpen, onManag
     ? `${state.total.toLocaleString('en-GB')} ${archived ? 'archived ' : ''}product${state.total === 1 ? '' : 's'}${filtered ? ' found' : ''}`
     : archived ? 'Archived products' : 'Your shop catalogue';
   const layout = useLayout();
+  const insets = useInsets();
+  const touchesBottom = useTouchesBottom();
   const pad = layout.width === 'compact' ? space.md : space.lg;
   const { show, toast } = useToast();
+
+  // Stage 1C-3.5 (plan §6.2, owner decisions D-1 and D-2): one column on compact screens, a
+  // two-column grid on medium screens and on phones held sideways; one column in a tablet's list
+  // pane. React Native can't change the column count of a list in place, so the list is rebuilt
+  // and then scrolled back to the row of the product that was first on screen.
+  const columns = productColumns(layout);
+  const listRef = useRef<FlatList<Product>>(null);
+  const firstVisible = useRef<{ id: string; index: number } | null>(null);
+  const nearTop = useRef(true);
+  const pendingRestore = useRef<string | null>(null);
+  const restoreTries = useRef(0);
+  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ListViewToken[] }) => {
+    const indexes = viewableItems.filter((v) => v.isViewable && typeof v.index === 'number').sort((a, b) => (a.index as number) - (b.index as number));
+    const first = indexes[0];
+    if (first) firstVisible.current = { id: (first.item as Product).id, index: first.index as number };
+  }).current;
+  // Noted while rendering (not in an effect), so it is ready before the rebuilt list reports its size
+  const previousColumns = useRef(columns);
+  if (previousColumns.current !== columns) {
+    previousColumns.current = columns;
+    pendingRestore.current = nearTop.current ? null : firstVisible.current?.id ?? null;
+    restoreTries.current = 0;
+  }
+  const rows = state.kind === 'ready' ? state.rows : [];
+  const restore = () => {
+    const id = pendingRestore.current;
+    if (!id) return;
+    const index = rows.findIndex((r) => r.id === id);
+    const row = restoreRow(index >= 0 ? index : firstVisible.current?.index ?? null, columns, false);
+    if (row === null) { pendingRestore.current = null; return; }
+    listRef.current?.scrollToIndex({ index: row, animated: false, viewPosition: 0 });
+    pendingRestore.current = null;
+  };
   // A message from another screen of the tab ("… saved") is shown once as a toast
   useEffect(() => { if (flash) { show(flash); setFlash(null); } }, [flash]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -197,18 +235,38 @@ export function ProductListScreen({ businessId, products, onAdd, onOpen, onManag
         ) : null}
       </ScreenHeader>
       <FlatList
-        data={state.kind === 'ready' ? state.rows : []}
+        key={`columns-${columns}`}
+        ref={listRef}
+        numColumns={columns}
+        extraData={selectedId}
+        data={rows}
         keyExtractor={(p) => p.id}
+        onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={VIEWABILITY}
+        onScroll={(e) => { nearTop.current = e.nativeEvent.contentOffset.y < NEAR_TOP; }}
+        scrollEventThrottle={100}
+        onContentSizeChange={restore}
+        onScrollToIndexFailed={(info) => {
+          // The row isn't measured yet: jump close to it, then try once more (up to three times)
+          listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+          if (restoreTries.current < 3) {
+            restoreTries.current += 1;
+            setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, animated: false, viewPosition: 0 }), 60);
+          }
+        }}
+        columnWrapperStyle={columns > 1 ? styles.gridRow : undefined}
         ListHeaderComponent={
           <>
             {controls}
             {state.kind === 'ready' && state.reloading ? <ActivityIndicator color={color.brand} style={styles.reloading} /> : null}
           </>
         }
-        contentContainerStyle={[styles.list, { paddingHorizontal: pad }]}
+        contentContainerStyle={[styles.list, sidePadding(pad, insets), { paddingBottom: bottomPadding(space.xl, insets, touchesBottom), maxWidth: columns > 1 ? 1120 : 720 }]}
         renderItem={({ item, index }) => (
-          <ProductRow product={item} categoryName={categoryName(item.categoryId)} index={index}
-            onOpen={() => onOpen(item.id)} onChangePrice={() => setPriceFor(item)} priceDisabled={online === 'offline' || !item.active} />
+          <View style={columns > 1 ? styles.gridCell : undefined}>
+            <ProductRow product={item} categoryName={categoryName(item.categoryId)} index={index} selected={item.id === selectedId}
+              onOpen={() => onOpen(item.id)} onChangePrice={() => setPriceFor(item)} priceDisabled={online === 'offline' || !item.active} />
+          </View>
         )}
         ItemSeparatorComponent={Separator}
         onEndReached={loadMore}
@@ -256,21 +314,27 @@ export function ProductListScreen({ businessId, products, onAdd, onOpen, onManag
   );
 }
 
+/** A product counts as visible when at least half of it is on screen. */
+const VIEWABILITY = { itemVisiblePercentThreshold: 50 };
+/** Scrolled less than this (dp), the search and filters are still in view: rotation keeps the list at the top. */
+const NEAR_TOP = 120;
+
 function Separator() {
   return <View style={styles.separator} />;
 }
 
 /** S-30 row (spec 08 §9.1): the whole row opens Details; "Change price" is a quiet text action. */
-function ProductRow({ product, categoryName, index, onOpen, onChangePrice, priceDisabled }: {
+function ProductRow({ product, categoryName, index, onOpen, onChangePrice, priceDisabled, selected = false }: {
+  selected?: boolean;
   product: Product; categoryName: string | null; index: number; onOpen: () => void; onChangePrice: () => void; priceDisabled: boolean;
 }) {
   const meta = [categoryName, product.unit ? `per ${product.unit}` : null].filter(Boolean).join(' · ');
   return (
     <FadeIn delay={Math.min(index, 8) * 30}>
-      <Card padded={false} style={styles.rowCard}>
+      <Card padded={false} style={[styles.rowCard, selected && styles.rowSelected]}>
         <ListRow title={product.name} subtitle={meta || undefined} value={formatCedis(product.sellingPrice)}
           badge={<StockBadge qty={product.stockQty} lowStockLevel={product.lowStockLevel} unit={product.unit} />}
-          onPress={onOpen} accessibilityLabel={`${product.name}, ${formatCedis(product.sellingPrice)}. Opens the product.`}
+          onPress={onOpen} accessibilityLabel={`${product.name}, ${formatCedis(product.sellingPrice)}.${selected ? ' Shown beside the list.' : ' Opens the product.'}`}
           action={product.active
             ? { label: 'Change price', onPress: onChangePrice, disabled: priceDisabled, accessibilityLabel: `Change price of ${product.name}` }
             : undefined} />
@@ -339,7 +403,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   bold: { fontWeight: '700' },
   center: { alignItems: 'center' },
-  list: { paddingTop: space.md, paddingBottom: space.xl },
+  list: { paddingTop: space.md, width: '100%', alignSelf: 'center' },
+  // Two columns: a gap between the cells; an odd last product keeps half the width
+  gridRow: { gap: space.xs },
+  gridCell: { flex: 1, maxWidth: '50%' },
   controls: { gap: space.xs, marginBottom: space.md },
   chipRow: { gap: space.xs, paddingVertical: 2 },
   sortRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
@@ -347,6 +414,7 @@ const styles = StyleSheet.create({
   reloading: { marginBottom: space.xs },
   separator: { height: space.xs },
   rowCard: { overflow: 'hidden' },
+  rowSelected: { borderColor: color.brand, borderWidth: 2 },
   archivedRow: { paddingHorizontal: space.md, paddingBottom: space.sm },
   skeletons: { gap: space.xs },
   footer: { gap: space.xs, marginTop: space.md },

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { FadeIn } from '../ui/animated';
-import { TOP_INSET } from '../ui/layout';
 import { HOME_TAB, TABS, onBackPress, type TabKey } from '../navigation/tabs';
 import { appConnectivity, type Connectivity } from '../lib/connectivity';
 import { PRODUCTS_HOME, pop as popProducts, type ProductsStack } from '../navigation/productsStack';
@@ -14,7 +13,8 @@ import { classifyRpcError, looksLikeNetworkFailure } from '../services/rpcErrors
 import type { Business, Device } from '../services/account';
 import {
   AppText, Banner, Brand, Button, Card, Column, Divider, EmptyState, Notice, ScreenHeader, ScreenScaffold, SectionHeader,
-  SkeletonRow, StatusBadge, TabBar, UpdatedLine, color, control, radius, space, useLayout, type TabItem,
+  AboveBottomBar, SkeletonRow, StatusBadge, TabBar, UpdatedLine, color, control, radius, sidePadding, space, todayLayout, topPadding, useInsets, useLayout,
+  type TabItem,
 } from '../ui/kit';
 import { AlertIcon, BoxIcon, ChartIcon, ForwardIcon, GridIcon, MenuIcon, PersonIcon, PlusIcon, ReceiptIcon, type Icon } from '../ui/kit/icons';
 import { Skeleton } from '../ui/animated';
@@ -165,30 +165,33 @@ export function HomeScreen({ business, device, onSignOut, dashboard, products }:
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />
-      {productsArea}
-      {tab === 'products' ? null : (
-        <FadeIn animationKey={tab} style={styles.root}>
-          {tab === 'today' ? (
-            <Dashboard
-              business={business}
-              ownerName={ownerName}
-              load={load}
-              offline={online === 'offline'}
-              refreshing={refreshing}
-              onPull={() => fetchOverview('pull')}
-              onRetry={() => fetchOverview(load.kind === 'ready' ? 'pull' : 'initial')}
-              onOpenAccount={() => setAccountOpen(true)}
-              onNavigate={setTab}
-              onAddProduct={() => openProducts([...PRODUCTS_HOME, { name: 'add' }])}
-            />
-          ) : tab === 'more' ? (
-            <AccountPanel business={business} device={device} ownerName={ownerName} onSignOut={onSignOut}
-              onOpenGallery={__DEV__ ? () => setGalleryOpen(true) : undefined} />
-          ) : (
-            <ComingSoon tab={tab} onBack={() => setTab(HOME_TAB)} />
-          )}
-        </FadeIn>
-      )}
+      {/* Stage 1C-3.5: the tab bar clears the bottom inset, so the screens above it don't */}
+      <AboveBottomBar>
+        {productsArea}
+        {tab === 'products' ? null : (
+          <FadeIn animationKey={tab} style={styles.root}>
+            {tab === 'today' ? (
+              <Dashboard
+                business={business}
+                ownerName={ownerName}
+                load={load}
+                offline={online === 'offline'}
+                refreshing={refreshing}
+                onPull={() => fetchOverview('pull')}
+                onRetry={() => fetchOverview(load.kind === 'ready' ? 'pull' : 'initial')}
+                onOpenAccount={() => setAccountOpen(true)}
+                onNavigate={setTab}
+                onAddProduct={() => openProducts([...PRODUCTS_HOME, { name: 'add' }])}
+              />
+            ) : tab === 'more' ? (
+              <AccountPanel business={business} device={device} ownerName={ownerName} onSignOut={onSignOut}
+                onOpenGallery={__DEV__ ? () => setGalleryOpen(true) : undefined} />
+            ) : (
+              <ComingSoon tab={tab} onBack={() => setTab(HOME_TAB)} />
+            )}
+          </FadeIn>
+        )}
+      </AboveBottomBar>
       <TabBar items={TAB_ITEMS} selected={tab} onChange={setTab} />
     </View>
   );
@@ -209,6 +212,10 @@ function Dashboard({ business, ownerName, load, offline, refreshing, onPull, onR
   onAddProduct: () => void;
 }) {
   const layout = useLayout();
+  const insets = useInsets();
+  // Stage 1C-3.5 (plan §6.2): two columns on expanded screens that aren't short; the stat tiles in
+  // one row from medium width; on a short (sideways) screen the header and the revenue figure are smaller
+  const shape = todayLayout(layout);
   const now = new Date();
   const name = firstName(ownerName);
   const data = load.kind === 'ready' ? load.data : null;
@@ -222,7 +229,7 @@ function Dashboard({ business, ownerName, load, offline, refreshing, onPull, onR
   return (
     <ScrollView contentContainerStyle={styles.scroll}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onPull} colors={[color.brand]} tintColor={color.brand} />}>
-      <View style={[styles.todayHeader, { paddingHorizontal: pad }]}>
+      <View style={[styles.todayHeader, sidePadding(pad, insets), { paddingTop: topPadding(space.xs, insets) }, shape.compactHero && styles.todayHeaderShort]}>
         <View style={styles.headerTop}>
           <Brand />
           <Pressable accessibilityRole="button" accessibilityLabel="Shop and account settings" onPress={onOpenAccount} hitSlop={4}
@@ -231,7 +238,7 @@ function Dashboard({ business, ownerName, load, offline, refreshing, onPull, onR
           </Pressable>
         </View>
         <AppText variant="body" tone="textSecondary">{greetingFor(now)}{name ? `, ${name}` : ''}</AppText>
-        <AppText variant="title" accessibilityRole="header">{business.name}</AppText>
+        <AppText variant={shape.compactHero ? 'heading' : 'title'} accessibilityRole="header">{business.name}</AppText>
         <View style={styles.tags}>
           <Tag text={formatDayLabel(now)} />
           <Tag text={business.reference_code} />
@@ -239,68 +246,74 @@ function Dashboard({ business, ownerName, load, offline, refreshing, onPull, onR
         </View>
       </View>
 
-      <View style={{ paddingHorizontal: pad }}>
-        <Column>
-          <Card style={styles.revenue}>
-            <View style={styles.revenueAccent} />
-            <View style={styles.revenueBody} accessible accessibilityLabel={revenueAccessibilityLabel(load)}>
-              <AppText variant="caption" tone="textSecondary" style={styles.overline}>Today's revenue</AppText>
-              {loading ? <Skeleton width="60%" height={36} style={styles.skeletonFigure} /> : (
-                <AppText variant="display" number>{data ? formatCedis(data.todayRevenuePesewas) : dash}</AppText>
-              )}
-              <AppText variant="caption" tone="textSecondary">{revenueCaption(load)}</AppText>
-            </View>
-            {updated ? (
-              <View style={styles.revenueUpdated}>
-                <UpdatedLine label={updated} failed={load.kind === 'ready' && load.refreshFailed} onRetry={onRetry} />
-              </View>
-            ) : null}
-          </Card>
-
-          {offline ? <Banner tone="offline" message="You're offline. Figures may be out of date; actions that need internet are paused." /> : null}
-
-          <View style={styles.stats}>
-            <StatTile loading={loading} label="Sales today" value={data ? String(data.todaySalesCount) : dash}
-              caption={data ? (data.todaySalesCount === 1 ? 'sale' : 'sales') : ' '} icon={ReceiptIcon} />
-            <StatTile loading={loading} label="Products" value={data ? String(data.productCount) : dash}
-              caption={data ? (data.productCount === 0 ? 'none added yet' : 'in stock list') : ' '} icon={BoxIcon} onPress={() => onNavigate('products')} />
-            <StatTile loading={loading} label="Low stock" value={data ? String(data.lowStockCount) : dash}
-              caption={data ? (data.lowStockCount > 0 ? 'need restocking' : data.productCount === 0 ? 'nothing to track' : 'all good') : ' '}
-              icon={AlertIcon} warn={!!data && data.lowStockCount > 0} />
-          </View>
-
-          {load.kind === 'error' || stale ? (
-            <View style={styles.gapSm}>
-              <Banner tone="danger" message={stale ?? "We couldn't load today's figures. Check your internet connection, then try again. Your account and shop are safe."} />
-              <Button label="Try again" kind="secondary" onPress={onRetry} />
-            </View>
-          ) : null}
-
-          <SectionHeader title="Quick actions" />
-          <View style={styles.actions}>
-            <ActionTile label="Add a product" caption="Price, cost, stock" icon={PlusIcon} onPress={onAddProduct} />
-            <ActionTile label="View products" caption="Search, prices, stock" icon={BoxIcon} onPress={() => onNavigate('products')} />
-            <ActionTile label="Record a sale" caption="Coming in Stage 1D" icon={ReceiptIcon} later onPress={() => onNavigate('sell')} />
-            <ActionTile label="View reports" caption="Coming later" icon={ChartIcon} later onPress={() => onNavigate('more')} />
-          </View>
-
-          <SectionHeader title="Recent activity" />
-          <Card padded={false}>
-            {activity === 'list' ? (
-              (data?.recentSales ?? []).map((sale, i) => (
-                <View key={sale.id}>
-                  {i > 0 ? <Divider /> : null}
-                  <SaleRow sale={sale} />
+      <View style={sidePadding(pad, insets)}>
+        <Column width={shape.columns === 2 ? 1120 : 720}>
+          <View style={shape.columns === 2 ? styles.twoColumns : styles.oneColumn}>
+            <View style={shape.columns === 2 ? styles.columnMain : styles.oneColumn}>
+              <Card style={styles.revenue}>
+                <View style={styles.revenueAccent} />
+                <View style={styles.revenueBody} accessible accessibilityLabel={revenueAccessibilityLabel(load)}>
+                  <AppText variant="caption" tone="textSecondary" style={styles.overline}>Today's revenue</AppText>
+                  {loading ? <Skeleton width="60%" height={36} style={styles.skeletonFigure} /> : (
+                    <AppText variant={shape.compactHero ? 'displaySmall' : 'display'} number>{data ? formatCedis(data.todayRevenuePesewas) : dash}</AppText>
+                  )}
+                  <AppText variant="caption" tone="textSecondary">{revenueCaption(load)}</AppText>
                 </View>
-              ))
-            ) : activity === 'loading' ? (
-              <View style={styles.activityLoading}><SkeletonRow /><SkeletonRow /></View>
-            ) : (
-              <EmptyActivity view={activity} />
-            )}
-          </Card>
+                {updated ? (
+                  <View style={styles.revenueUpdated}>
+                    <UpdatedLine label={updated} failed={load.kind === 'ready' && load.refreshFailed} onRetry={onRetry} />
+                  </View>
+                ) : null}
+              </Card>
 
-          <Notice text="Test version: please use made-up data only until the pilot starts." />
+              {offline ? <Banner tone="offline" message="You're offline. Figures may be out of date; actions that need internet are paused." /> : null}
+
+              <View style={[styles.stats, shape.tilesInOneRow && styles.statsOneRow]}>
+                <StatTile loading={loading} label="Sales today" value={data ? String(data.todaySalesCount) : dash}
+                  caption={data ? (data.todaySalesCount === 1 ? 'sale' : 'sales') : ' '} icon={ReceiptIcon} />
+                <StatTile loading={loading} label="Products" value={data ? String(data.productCount) : dash}
+                  caption={data ? (data.productCount === 0 ? 'none added yet' : 'in stock list') : ' '} icon={BoxIcon} onPress={() => onNavigate('products')} />
+                <StatTile loading={loading} label="Low stock" value={data ? String(data.lowStockCount) : dash}
+                  caption={data ? (data.lowStockCount > 0 ? 'need restocking' : data.productCount === 0 ? 'nothing to track' : 'all good') : ' '}
+                  icon={AlertIcon} warn={!!data && data.lowStockCount > 0} />
+              </View>
+
+              {load.kind === 'error' || stale ? (
+                <View style={styles.gapSm}>
+                  <Banner tone="danger" message={stale ?? "We couldn't load today's figures. Check your internet connection, then try again. Your account and shop are safe."} />
+                  <Button label="Try again" kind="secondary" onPress={onRetry} />
+                </View>
+              ) : null}
+
+            </View>
+            <View style={shape.columns === 2 ? styles.columnSide : styles.oneColumn}>
+              <SectionHeader title="Quick actions" />
+              <View style={styles.actions}>
+                <ActionTile label="Add a product" caption="Price, cost, stock" icon={PlusIcon} onPress={onAddProduct} />
+                <ActionTile label="View products" caption="Search, prices, stock" icon={BoxIcon} onPress={() => onNavigate('products')} />
+                <ActionTile label="Record a sale" caption="Coming in Stage 1D" icon={ReceiptIcon} later onPress={() => onNavigate('sell')} />
+                <ActionTile label="View reports" caption="Coming later" icon={ChartIcon} later onPress={() => onNavigate('more')} />
+              </View>
+
+              <SectionHeader title="Recent activity" />
+              <Card padded={false}>
+                {activity === 'list' ? (
+                  (data?.recentSales ?? []).map((sale, i) => (
+                    <View key={sale.id}>
+                      {i > 0 ? <Divider /> : null}
+                      <SaleRow sale={sale} />
+                    </View>
+                  ))
+                ) : activity === 'loading' ? (
+                  <View style={styles.activityLoading}><SkeletonRow /><SkeletonRow /></View>
+                ) : (
+                  <EmptyActivity view={activity} />
+                )}
+              </Card>
+
+              <Notice text="Test version: please use made-up data only until the pilot starts." />
+            </View>
+          </View>
         </Column>
       </View>
     </ScrollView>
@@ -518,7 +531,12 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   gapSm: { gap: space.xs },
 
-  todayHeader: { backgroundColor: color.headerBg, paddingTop: TOP_INSET + space.xs, paddingBottom: space.lg, gap: space.xxs, borderBottomWidth: control.hairline, borderBottomColor: color.divider, marginBottom: space.md },
+  todayHeader: { backgroundColor: color.headerBg, paddingBottom: space.lg, gap: space.xxs, borderBottomWidth: control.hairline, borderBottomColor: color.divider, marginBottom: space.md },
+  todayHeaderShort: { paddingBottom: space.sm, marginBottom: space.sm },
+  oneColumn: { gap: space.md },
+  twoColumns: { flexDirection: 'row', alignItems: 'flex-start', gap: space.lg },
+  columnMain: { flex: 1, minWidth: 0, gap: space.md },
+  columnSide: { flex: 1, minWidth: 0, gap: space.md },
   headerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginBottom: space.sm, minHeight: control.touchTarget },
   avatar: { minWidth: control.touchTarget, minHeight: control.touchTarget, paddingHorizontal: space.xs, borderRadius: radius.pill, backgroundColor: color.surface, borderWidth: 1.5, borderColor: color.accent, alignItems: 'center', justifyContent: 'center' },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs },
@@ -535,6 +553,8 @@ const styles = StyleSheet.create({
   skeletonStat: { marginVertical: 3 },
 
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  /** Medium and wider, or short: the three tiles share one row (they still wrap at very large text). */
+  statsOneRow: { flexWrap: 'nowrap' },
   stat: { flexGrow: 1, flexBasis: '30%', minWidth: 104, gap: 2 },
   statIcon: { width: 36, height: 36, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center', marginBottom: space.xxs },
 

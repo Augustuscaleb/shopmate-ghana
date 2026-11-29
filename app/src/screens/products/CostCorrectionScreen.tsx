@@ -110,7 +110,7 @@ export function CostCorrectionScreen({ productId, businessId, products, onBack, 
     if (!c.ok) { setErrors(c.errors); return; }
     const newValue = product.stockQty * c.value.cost;
     confirmAction({
-      title: 'Correct the cost price?',
+      title: `Correct the cost price of ${product.name}?`,
       message: `Every unit in stock will be valued at ${formatCedis(c.value.cost)}. Stock value goes from ${product.costKnown ? formatCedis(product.stockValue) : 'not set'} to about ${formatCedis(newValue)}. This is recorded in the stock history with your reason.`,
       confirmLabel: 'Correct cost', onConfirm: () => { submit(); },
     });
@@ -131,7 +131,7 @@ export function CostCorrectionScreen({ productId, businessId, products, onBack, 
 
   return (
     <ScreenScaffold keyboard width="form" footer={footer}
-      header={<ScreenHeader title="Correct cost price" subtitle={product?.name} onBack={onBack} />}
+      header={<ScreenHeader title="Correct cost price" subtitle={product?.name} keepSubtitleWhenShort onBack={onBack} />}
       banners={offline ? (
         <Banner tone="offline" message="You're offline. Saving changes needs internet; your typing is kept."
           action={{ label: 'Check again', onPress: () => { products.checkConnection(businessId); } }} />

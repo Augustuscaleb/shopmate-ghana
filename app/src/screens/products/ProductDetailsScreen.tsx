@@ -29,7 +29,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { FadeIn, Skeleton } from '../../ui/animated';
 import {
   AppText, Banner, Button, Card, Divider, EmptyState, IconButton, Notice, ScreenHeader, StatusBadge, StockBadge, UpdatedLine,
-  color, confirmAction, control, radius, space, stockTone, useLayout, useToast, type ColorRole,
+  bottomPadding, color, confirmAction, control, detailsLayout, radius, sidePadding, space, stockTone, useInsets, useLayout, useToast, useTouchesBottom,
+  type ColorRole,
 } from '../../ui/kit';
 import { BoxIcon, EditIcon, InfoIcon } from '../../ui/kit/icons';
 import { STOCK_STATE_STYLE, stockState } from '../../ui/stockStatus';
@@ -186,7 +187,11 @@ export function ProductDetailsScreen({ productId, businessId, products, visible,
   const { show, toast } = useToast();
   useEffect(() => { if (flash) { show(flash); setFlash(null); } }, [flash]); // eslint-disable-line react-hooks/exhaustive-deps
   const layout = useLayout();
+  const insets = useInsets();
+  const touchesBottom = useTouchesBottom();
   const pad = layout.width === 'compact' ? space.md : space.lg;
+  // Stage 1C-3.5 (plan §6.2): on a short (sideways) screen the price is smaller and the figures share one row
+  const shape = detailsLayout(layout);
 
   const data = state.kind === 'ready' ? state.data : null;
   const product = data?.product ?? null;
@@ -210,7 +215,7 @@ export function ProductDetailsScreen({ productId, businessId, products, visible,
         ) : null}
       </ScreenHeader>
 
-      <ScrollView contentContainerStyle={[styles.scroll, { padding: pad }]}>
+      <ScrollView contentContainerStyle={[styles.scroll, sidePadding(pad, insets), { paddingTop: pad, paddingBottom: bottomPadding(space.xxl, insets, touchesBottom) }]}>
         <View style={styles.column}>
           {offline ? (
             <Banner tone="offline" message="You're offline. Saving changes needs internet; your typing is kept."
@@ -230,7 +235,7 @@ export function ProductDetailsScreen({ productId, businessId, products, visible,
               action={<Button label="Back to products" onPress={onBackToList} />} />
           ) : (
             <FadeIn>
-              <DetailsBody data={state.data} costUnavailable={refreshFailed} offline={offline} busy={busy} message={message} changedElsewhere={changedElsewhere}
+              <DetailsBody shape={shape} data={state.data} costUnavailable={refreshFailed} offline={offline} busy={busy} message={message} changedElsewhere={changedElsewhere}
                 onRetry={() => { refreshSilently({ retry: true }); }}
                 onChangePrice={() => setPriceFor(state.data.product)}
                 onCorrectCost={() => onCorrectCost(state.data.product.id)}
@@ -258,7 +263,8 @@ export function ProductDetailsScreen({ productId, businessId, products, visible,
   );
 }
 
-function DetailsBody({ data, costUnavailable, offline, busy, message, changedElsewhere, onRetry, onChangePrice, onCorrectCost, onToggleArchive }: {
+function DetailsBody({ shape, data, costUnavailable, offline, busy, message, changedElsewhere, onRetry, onChangePrice, onCorrectCost, onToggleArchive }: {
+  shape: { compactHero: boolean; statsInOneRow: boolean };
   /** The latest read failed: the cost, margin and stock value are not shown (state 4, spec 08 §9.3). */
   data: Loaded; costUnavailable: boolean; offline: boolean; busy: boolean; message: Outcome | null; changedElsewhere: boolean;
   onRetry: () => void; onChangePrice: () => void; onCorrectCost: () => void; onToggleArchive: () => void;
@@ -289,22 +295,22 @@ function DetailsBody({ data, costUnavailable, offline, busy, message, changedEls
       {/* Selling price: a confirmed value, so no "(about)" */}
       <Card style={styles.hero}>
         <AppText variant="caption" tone="textSecondary" style={styles.overline}>Selling price</AppText>
-        <AppText variant="display" number accessibilityLabel={`Selling price ${formatCedis(product.sellingPrice)} per ${unitWord}`}>
+        <AppText variant={shape.compactHero ? 'displaySmall' : 'display'} number accessibilityLabel={`Selling price ${formatCedis(product.sellingPrice)} per ${unitWord}`}>
           {formatCedis(product.sellingPrice)}
         </AppText>
         <AppText variant="body" tone="textSecondary">per {unitWord}</AppText>
       </Card>
 
       <View style={styles.stats}>
-        <Figure label="In stock" value={`${product.stockQty.toLocaleString('en-GB')} ${product.unit ?? (Math.abs(product.stockQty) === 1 ? 'unit' : 'units')}`}
+        <Figure oneRow={shape.statsInOneRow} label="In stock" value={`${product.stockQty.toLocaleString('en-GB')} ${product.unit ?? (Math.abs(product.stockQty) === 1 ? 'unit' : 'units')}`}
           detail={`${status.label} · Low at ${product.lowStockLevel.toLocaleString('en-GB')}`} detailTone={statusTone} />
-        <Figure label={costShown.label} value={costShown.value} detail={costShown.detail} note={costShown.note} figure={costShown.figure}
+        <Figure oneRow={shape.statsInOneRow} label={costShown.label} value={costShown.value} detail={costShown.detail} note={costShown.note} figure={costShown.figure}
           help={AVERAGE_COST_HELP} helpName="average cost"
           action={cost.state === 'unavailable' ? <Button label="Try again" kind="quiet" onPress={onRetry} /> : null} />
-        <Figure label={margin.label} value={margin.value} detail={margin.detail} figure={margin.figure}
+        <Figure oneRow={shape.statsInOneRow} label={margin.label} value={margin.value} detail={margin.detail} figure={margin.figure}
           valueTone={margin.loss ? 'danger' : undefined} detailTone={margin.loss ? 'danger' : undefined}
           help={MARGIN_HELP} helpName="margin" />
-        {stockValue !== null ? <Figure label="Stock value (about)" value={formatCedis(stockValue)} detail="Stock × average cost" /> : null}
+        {stockValue !== null ? <Figure oneRow={shape.statsInOneRow} label="Stock value (about)" value={formatCedis(stockValue)} detail="Stock × average cost" /> : null}
       </View>
       <AppText variant="caption" tone="textSecondary">Average cost is worked out from your stock value; it changes with restocks and corrections.</AppText>
 
@@ -337,13 +343,15 @@ function DetailsBody({ data, costUnavailable, offline, busy, message, changedEls
 }
 
 /** One figure (spec 08 Stat): label (with an optional ⓘ), value, and a line or two beneath. */
-function Figure({ label, value, detail = null, note = null, figure = true, help, helpName, valueTone, detailTone, action }: {
+function Figure({ oneRow = false, label, value, detail = null, note = null, figure = true, help, helpName, valueTone, detailTone, action }: {
+  /** Medium and wider, or short (Stage 1C-3.5): the figures share one row where they fit; they still wrap at large text. */
+  oneRow?: boolean;
   label: string; value: string; detail?: string | null; note?: string | null; figure?: boolean;
   help?: string; helpName?: string; valueTone?: ColorRole; detailTone?: ColorRole; action?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <Card style={styles.stat}>
+    <Card style={[styles.stat, oneRow && styles.statOneRow]}>
       <View style={styles.statLabelRow}>
         <AppText variant="caption" tone="textSecondary" style={styles.statLabel}>{label}</AppText>
         {help ? (
@@ -409,7 +417,7 @@ function DetailsSkeleton() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.bg },
-  scroll: { paddingBottom: space.xxl },
+  scroll: {},
   column: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: space.md },
   gap: { gap: space.md },
   pressed: { opacity: 0.6 },
@@ -419,6 +427,7 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   // Two per row on phones; one per row when large text makes them narrower than this
   stat: { flexGrow: 1, flexBasis: '45%', minWidth: 150, gap: space.xxs },
+  statOneRow: { flexBasis: '22%', minWidth: 140 },
   statLabelRow: { flexDirection: 'row', alignItems: 'center', gap: space.xxs, minHeight: 24 },
   statLabel: { flexShrink: 1, fontWeight: '600' },
   infoButton: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },

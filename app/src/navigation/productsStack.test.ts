@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PRODUCTS_HOME, afterFormSaved, current, pop, push, showsNotice } from './productsStack';
+import { PRODUCTS_HOME, afterFormSaved, current, openProduct, paneView, pop, push, showsNotice } from './productsStack';
 import { onBackPress } from './tabs';
 
 describe('Products tab screens and Android Back (increment 2)', () => {
@@ -80,5 +80,47 @@ describe('Product Details navigation (Stage 1C-3.1, plan §5.2)', () => {
     const seen: string[] = [];
     while (s.length > 1) { s = pop(s)!; seen.push(current(s).name); }
     expect(seen).toEqual(['edit', 'detail', 'list']);
+  });
+});
+
+describe('Products tab in two panes (Stage 1C-3.5, plan §6.2, D-1)', () => {
+  const list = PRODUCTS_HOME;
+  const details = (id: string) => [...PRODUCTS_HOME, { name: 'detail' as const, productId: id }];
+
+  it('PNAV-20: on a phone, opening products pushes Details one after another', () => {
+    const s = openProduct(openProduct(list, 'p1', false), 'p2', false);
+    expect(s).toEqual([{ name: 'list' }, { name: 'detail', productId: 'p1' }, { name: 'detail', productId: 'p2' }]);
+  });
+
+  it('PNAV-21: in two panes, choosing another product replaces the one beside the list', () => {
+    const s = openProduct(openProduct(list, 'p1', true), 'p2', true);
+    expect(s).toEqual(details('p2'));
+  });
+
+  it('PNAV-22: in two panes, Back clears the selection first; a second Back behaves as on a phone', () => {
+    const s = openProduct(openProduct(list, 'p1', true), 'p2', true);
+    const cleared = pop(s)!;
+    expect(cleared).toEqual(PRODUCTS_HOME);
+    expect(paneView(cleared, true).placeholder).toBe(true);
+    expect(pop(cleared)).toBeNull();
+    expect(onBackPress({ tab: 'products', overlayOpen: false })).toEqual({ tab: 'today', overlayOpen: false });
+  });
+
+  it('PNAV-23: what is on screen in one and two panes', () => {
+    expect(paneView(list, false)).toEqual({ list: true, listAsPane: false, stack: false, placeholder: false });
+    expect(paneView(details('p1'), false)).toEqual({ list: false, listAsPane: false, stack: true, placeholder: false });
+    expect(paneView(list, true)).toEqual({ list: true, listAsPane: true, stack: true, placeholder: true });
+    expect(paneView(details('p1'), true)).toEqual({ list: true, listAsPane: true, stack: true, placeholder: false });
+    // Forms, categories and cost correction open full screen in two panes too
+    const edit = push(details('p1'), { name: 'edit', productId: 'p1' });
+    expect(paneView(edit, true)).toEqual({ list: false, listAsPane: false, stack: true, placeholder: false });
+  });
+
+  it('PNAV-24: rotating keeps the selection: the same stack shows Details full screen on a phone and beside the list on a tablet', () => {
+    const s = details('p1');
+    expect(current(s)).toEqual({ name: 'detail', productId: 'p1' });
+    expect(paneView(s, true).list && paneView(s, true).stack).toBe(true);
+    expect(paneView(s, false).stack).toBe(true);
+    expect(paneView(s, false).list).toBe(false);
   });
 });

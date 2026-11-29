@@ -14,4 +14,6 @@ export { useLayout } from './useLayout';
 export { BrandedLoading, BrandedScreen } from './auth';
 export { Brand, BrandMark, Column, Notice, SearchField, StockBadge, TabBar, confirmAction, stockTone, type TabItem } from './app';
 export * from './layoutClass';
+export * from './insetRules';
+export { AboveBottomBar, PaneEdges, useInsets, useTouchesBottom } from './useInsets';
 export * as icons from './icons';

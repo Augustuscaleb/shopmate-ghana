@@ -5,7 +5,8 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colours, radius, space, touch, type } from './theme';
-import { TOP_INSET } from './layout';
+// D-3 (1C-3.5): v1 kept, unused by screens; minimal fix only: the real top inset replaces the old fixed TOP_INSET
+import { useInsets } from './kit/useInsets';
 import { ChevronLeftIcon, SearchIcon } from './icons';
 import { FadeIn, PressableScale, Skeleton } from './animated';
 import { STOCK_STATE_STYLE, stockState } from './stockStatus';
@@ -33,8 +34,9 @@ export function ScreenHeader({ title, subtitle, onBack, action, children }: {
       <Text style={styles.backText}>Back</Text>
     </Pressable>
   ) : null;
+  const insets = useInsets();
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, { paddingTop: insets.top + space.md }]}>
       {action ? (
         <View style={styles.headerTopRow}>
           {back ?? <View />}
@@ -218,7 +220,7 @@ const styles = StyleSheet.create({
   updatedButtonText: { fontSize: type.caption, fontWeight: '800', textDecorationLine: 'underline' },
   pressed: { opacity: 0.75 },
   card: { backgroundColor: colours.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colours.sand },
-  header: { backgroundColor: colours.shopGreen, paddingTop: TOP_INSET + space.md, paddingHorizontal: space.md, paddingBottom: space.lg, gap: space.xs, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
+  header: { backgroundColor: colours.shopGreen, paddingHorizontal: space.md, paddingBottom: space.lg, gap: space.xs, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 },
   back: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: touch.min, alignSelf: 'flex-start', paddingRight: space.md, marginLeft: -space.xs },
   backText: { color: colours.surface, fontSize: type.body, fontWeight: '700' },
   headerTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

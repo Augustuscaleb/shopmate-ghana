@@ -52,3 +52,38 @@ export function afterFormSaved(stack: ProductsStack, savedProductId?: string): P
 export function showsNotice(route: ProductsRoute): boolean {
   return route.name === 'list' || route.name === 'detail';
 }
+
+/**
+ * Stage 1C-3.5 (plan §6.2): opening a product from the list. In the two-pane tablet layout,
+ * choosing another product replaces the one shown beside the list, so Back clears the selection
+ * in one step instead of walking back through every product looked at.
+ */
+export function openProduct(stack: ProductsStack, productId: string, twoPanes: boolean): ProductsStack {
+  const top = current(stack);
+  if (twoPanes && top.name === 'detail') return [...stack.slice(0, -1), { name: 'detail', productId }];
+  return push(stack, { name: 'detail', productId });
+}
+
+export type PaneView = {
+  /** The list is on screen (full width, or as the left pane). */
+  list: boolean;
+  /** The list is the narrow left pane, beside Details or the "choose a product" placeholder. */
+  listAsPane: boolean;
+  /** The area for the screens above the list (Details, forms, categories, cost) is on screen. */
+  stack: boolean;
+  /** Two panes and nothing selected yet: the right pane invites a choice. */
+  placeholder: boolean;
+};
+
+/**
+ * What the Products tab shows (plan §6.2; owner decision D-1). Phones never get two panes. In two
+ * panes the list sits beside Details; forms, categories and cost correction open full screen
+ * (plan: "Edit opens full screen or a centred sheet"). The screens stay mounted either way, so a
+ * rotation between one and two panes keeps typed text and positions.
+ */
+export function paneView(stack: ProductsStack, twoPanes: boolean): PaneView {
+  const top = current(stack).name;
+  if (!twoPanes) return { list: top === 'list', listAsPane: false, stack: top !== 'list', placeholder: false };
+  const beside = top === 'list' || top === 'detail';
+  return { list: beside, listAsPane: beside, stack: true, placeholder: top === 'list' };
+}

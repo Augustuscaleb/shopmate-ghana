@@ -14,7 +14,12 @@ const details = read('ProductDetailsScreen.tsx');
 
 describe('Product Details wiring (Stage 1C-3.1)', () => {
   it('PDS-01: a list row opens Product Details, never the edit form directly', () => {
-    expect(area).toContain("onOpen={(id) => go({ name: 'detail', productId: id })}");
+    // Stage 1C-3.5: through openProduct, which only ever opens Details (pushed, or replaced beside the list in two panes)
+    expect(area).toContain('onOpen={(id) => onStackChange(openProduct(stack, id, twoPanes))}');
+    const stackSrc = readFileSync(join(__dirname, '../app/src/navigation/productsStack.ts'), 'utf8');
+    const open = stackSrc.slice(stackSrc.indexOf('export function openProduct('), stackSrc.indexOf('export type PaneView'));
+    expect(open).toContain("{ name: 'detail', productId }");
+    expect(open).not.toMatch(/name: 'edit'/);
     expect(area).not.toMatch(/onOpen=\{\(id\) => go\(\{ name: 'edit'/);
   });
 
@@ -84,7 +89,8 @@ describe('Product Details wiring (Stage 1C-3.1)', () => {
 
   it('PDS-11 (1C-3.3): a cost correction is confirmed in words before it is saved (financially consequential)', () => {
     const cost = read('CostCorrectionScreen.tsx');
-    expect(cost).toContain("title: 'Correct the cost price?'");
+    // 1C-3.5 review fix: the confirmation names the product
+    expect(cost).toContain('title: `Correct the cost price of ${product.name}?`');
     expect(cost).toContain('<Button label="Save correction" size="large" fullWidth onPress={confirmAndSubmit}');
     // The save itself is unchanged
     expect(cost).toContain('const res = await products.setCost(businessId, product.id, c.value.cost, c.value.reason, product);');

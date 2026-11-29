@@ -6,12 +6,13 @@
 import type { ReactNode } from 'react';
 import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { PressableScale } from '../animated';
-import { NAV_BAR_ALLOWANCE } from '../layout';
 import { STOCK_STATE_STYLE, stockState, type StockState } from '../stockStatus';
 import { AppText } from './AppText';
 import { SearchIcon, type Icon } from './icons';
 import { StatusBadge, type StatusTone } from './surfaces';
 import { color, control, radius, space, text } from './tokens';
+import { bottomPadding, sidePadding } from './insetRules';
+import { useInsets } from './useInsets';
 
 /* ───────── Tab bar ───────── */
 
@@ -21,10 +22,13 @@ export type TabItem<K extends string> = { key: K; label: string; icon: Icon; spo
  * The bottom tab bar (spec 08 §6.3): an icon and a word on every tab, the selected tab in green
  * with a tinted pill. NO text-scaling cap: at large text sizes the labels wrap to two lines and
  * the bar grows taller (owner requirement; plan 1C-3.4 item brought forward).
+ * Stage 1C-3.5: the bar clears the real navigation bar or home indicator below it, and a left or
+ * right cut-out in landscape (S-1); the screens above it therefore don't add the bottom inset.
  */
 export function TabBar<K extends string>({ items, selected, onChange }: { items: readonly TabItem<K>[]; selected: K; onChange: (k: K) => void }) {
+  const insets = useInsets();
   return (
-    <View style={styles.tabBar} accessibilityRole="tablist">
+    <View style={[styles.tabBar, sidePadding(space.xxs, insets), { paddingBottom: bottomPadding(space.xxs, insets, true) }]} accessibilityRole="tablist">
       {items.map((t) => {
         const on = t.key === selected;
         const Glyph = t.icon;
@@ -135,7 +139,7 @@ export function Column({ children, width = 720 }: { children: ReactNode; width?:
 }
 
 const styles = StyleSheet.create({
-  tabBar: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: color.surface, borderTopWidth: control.hairline, borderTopColor: color.divider, paddingTop: space.xxs, paddingBottom: NAV_BAR_ALLOWANCE, paddingHorizontal: space.xxs },
+  tabBar: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: color.surface, borderTopWidth: control.hairline, borderTopColor: color.divider, paddingTop: space.xxs },
   tab: { flex: 1, alignItems: 'center', minHeight: 56, paddingVertical: 2, gap: 2 },
   tabPill: { width: 52, height: 30, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   tabPillOn: { backgroundColor: color.successBg },

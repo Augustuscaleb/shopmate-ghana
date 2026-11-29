@@ -387,6 +387,41 @@ Also to repeat after 1C-3.1 (plan §7): D2-11, D2-12, D2-13, MD-09, MD-10 — NO
 | SIO-D2 | Type of shop chips: one selected at a time, with a tick; screen readers announce "radio" and "checked" | NOT TESTED | NOT TESTED |
 | SIO-D3 | Largest text size on Welcome, Log in, Sign up and Shop setup: nothing cut off; the keyboard never hides the field being typed in | NOT TESTED | NOT TESTED |
 
+## Stage 1C-3.5 — Portrait, landscape and safe areas (checklist written; NOT TESTED)
+
+**Status: no owner-reported device evidence yet; every check below is NOT TESTED.** Code: Stage 1C-3.5, implemented on 29 Nov 2026 and **not committed** (owner approvals B-1 in part, D-1, D-2, D-3). Steps and expected results: [Stage 1C-3 plan §8.1](../stages/STAGE-1C-3-PLAN.md), "ORI" and "TAB".
+
+**How it is tested until a new build is approved:**
+- **Both phones in Expo Go.** Expo Go already contains `react-native-safe-area-context`. Results from Expo Go are **early evidence**: the final A06 evidence needs the new Android development build (not yet authorised), and the final iPhone evidence needs an iOS build (B-2).
+- **Do not use the installed A06 development build for this code:** it doesn't contain the new native package, so the app would fail to start in it.
+- Whether Expo Go follows the app's new orientation setting is itself to be confirmed on each phone (plan §6.3); if it doesn't rotate, record ORI as BLOCKED for that phone with the reason.
+- Backend: the local stack, as before (no reset; migration `20261125000300` applied). Fictitious data only; 35 or more products for ORI-07 and the grid (seed script).
+
+**Breakpoint confirmation (plan §6.5 item 5):** in More → Component gallery → "This screen", record the dp size and the safe-area insets in both orientations:
+
+| Device | Portrait (w × h dp; insets t / r / b / l) | Landscape (w × h dp; insets t / r / b / l) |
+|---|---|---|
+| Galaxy A06 (Expo Go) | not recorded | not recorded |
+| iPhone 13 Pro Max (Expo Go) | not recorded | not recorded |
+
+| ID | Check (short) | Galaxy A06 | iPhone 13 Pro Max |
+|---|---|---|---|
+| ORI-01 | Products list in landscape: two-column grid, one-line header, nothing cut off | NOT TESTED | NOT TESTED |
+| ORI-02 | Rotate on Product Details: same product, everything reachable | NOT TESTED | NOT TESTED |
+| ORI-03 | Type in Edit, rotate both ways: typing kept; Save / Cancel reachable | NOT TESTED | NOT TESTED |
+| ORI-04 | Quick price sheet: rotate with and without the keyboard; typed price kept; the sheet stays sideways on the iPhone | NOT TESTED | NOT TESTED |
+| ORI-05 | Landscape with the keyboard open on a form: the field visible; Save / Cancel at the end of the form, reachable by scrolling | NOT TESTED | NOT TESTED |
+| ORI-06 | Landscape edges: nothing under the camera cut-out / Dynamic Island, navigation bar or home indicator, on both landscape directions | NOT TESTED | NOT TESTED |
+| ORI-07 | Scroll the list and filter, then rotate: the same products in view (D-2); search, filters and sort kept | NOT TESTED | NOT TESTED |
+| ORI-08 | 130 % and the largest text in landscape: readable, nothing clipped, tab labels in full | NOT TESTED | NOT TESTED |
+| ORI-09 | Remove animations / Reduce Motion on, then rotate | NOT TESTED | NOT TESTED |
+| ORI-10 | Rotate 10 times on Details and on Edit: no crash, no lost state, no burst of refreshes | NOT TESTED | NOT TESTED |
+| ORI-P | Portrait regression: every screen as after 1C-3.4 (headers clear the status bar; the tab bar clears the navigation bar / home indicator) | NOT TESTED | NOT TESTED |
+
+**Tablets (TAB-01 – TAB-12):** NOT TESTED; no Android tablet or iPad has been reported as available. The two-pane layout (list beside Details) appears only on tablet-sized screens (D-1), so it can't be checked on either phone.
+
+**Still needs the separately approved Android development build:** the final A06 orientation and safe-area evidence, the A06 performance observation on the installed build, the KI-1 cold-start re-check, and the build's actual Android target SDK (plan §6.3).
+
 ## Issues found
 
 | # | Date | Step | What happened | Severity (blocker / major / minor) | Fix (commit) | Re-checked on phone (date) |

@@ -29,7 +29,8 @@ describe('Quick price sheet (iPhone fix)', () => {
 
   it('QPS-02: the sheet is bounded and scrolls, so the keyboard cannot push the field or buttons out of view', () => {
     expect(sheet).toContain('<Sheet visible title="Change price"');
-    expect(kitSheet.src).toMatch(/<View style=\{styles\.sheet\}>\s*<ScrollView contentContainerStyle=\{styles\.sheetContent\} keyboardShouldPersistTaps="handled"/);
+    // Stage 1C-3.5: still bounded and scrolling; the bound is now the window height below the real top inset
+    expect(kitSheet.src).toMatch(/<View style=\{\[styles\.sheet, \{ maxHeight: sheetMaxHeight\(height, insets, space\.md\) \}[^\n]*>\s*<ScrollView contentContainerStyle=\{\[styles\.sheetContent[^\n]*keyboardShouldPersistTaps="handled"/);
     expect(kitSheet.styles).toMatch(/\bsheet: \{[^}]*maxHeight: '100%'/);
     // iOS keeps the keyboard avoidance; Android is unchanged (no behaviour)
     expect(kitSheet.src).toContain("<KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>");
@@ -39,7 +40,8 @@ describe('Quick price sheet (iPhone fix)', () => {
     expect(sheet).toContain('const res = await products.changeSellingPrice(businessId, base, checked.value);');
     expect(sheet).toContain("if (res.ok) { onSaved(base, checked.value); return; }");
     expect(sheet).toContain('onClose={onClose}>');
-    expect(kitSheet.src).toContain('<Modal transparent animationType="fade" visible onRequestClose={onClose} statusBarTranslucent>');
+    // Stage 1C-3.5: also edge to edge (navigation bar) and allowed in every orientation; closing unchanged
+    expect(kitSheet.src).toContain('<Modal transparent animationType="fade" visible onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent supportedOrientations={SHEET_ORIENTATIONS}>');
     expect(kitSheet.src).toContain('<Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Close" onPress={onClose} />');
     expect(sheet).toContain('<TextAction label="Cancel" onPress={onClose} />');
   });

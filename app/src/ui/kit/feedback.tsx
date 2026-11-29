@@ -7,7 +7,8 @@
  * - Skeletons: shaped like the content; they pulse slowly, and are static under Reduce Motion.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Skeleton } from '../animated';
 import { duration, motion } from '../motion';
 import { useReducedMotion } from '../useReducedMotion';
@@ -15,30 +16,57 @@ import { AppText } from './AppText';
 import { IconButton } from './controls';
 import { CheckIcon, CloseIcon } from './icons';
 import { color, control, radius, space } from './tokens';
+import { bottomPadding, sheetMaxHeight, sidePadding } from './insetRules';
+import { sheetMaxWidth } from './layoutClass';
+import { useInsets, useTouchesBottom } from './useInsets';
+import { useLayout } from './useLayout';
 
+/**
+ * A bottom sheet. Stage 1C-3.5: the modal is drawn edge to edge on Android (status and navigation
+ * bars translucent) and has its own SafeAreaProvider, so the insets measured inside the modal match
+ * the area it draws on (the library's advice for modals on Android). The sheet clears the home
+ * indicator / navigation bar and side cut-outs, is never taller than the window below the status
+ * bar (it scrolls instead, the iPhone fix pattern), and on medium and wider screens it is centred
+ * and at most 640 dp wide (plan §6.2).
+ */
 export function Sheet({ visible, title, subtitle, onClose, children }: {
   visible: boolean; title: string; subtitle?: string; onClose: () => void; children: ReactNode;
 }) {
   if (!visible) return null;
   return (
-    <Modal transparent animationType="fade" visible onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Close" onPress={onClose} />
-        <View style={styles.sheet}>
-          <ScrollView contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled" bounces={false}>
-            <View style={styles.handle} />
-            <View style={styles.sheetHeader}>
-              <View style={styles.flex}>
-                <AppText variant="title" accessibilityRole="header">{title}</AppText>
-                {subtitle ? <AppText variant="body" tone="textSecondary">{subtitle}</AppText> : null}
-              </View>
-              <IconButton icon={CloseIcon} label="Close" onPress={onClose} />
-            </View>
-            {children}
-          </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
+    <Modal transparent animationType="fade" visible onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent supportedOrientations={SHEET_ORIENTATIONS}>
+      <SafeAreaProvider>
+        <SheetBody title={title} subtitle={subtitle} onClose={onClose}>{children}</SheetBody>
+      </SafeAreaProvider>
     </Modal>
+  );
+}
+
+/** iOS: a modal otherwise allows portrait only, which would rotate the app back while it is open. */
+const SHEET_ORIENTATIONS = ['portrait', 'landscape', 'landscape-left', 'landscape-right'] as const;
+
+function SheetBody({ title, subtitle, onClose, children }: { title: string; subtitle?: string; onClose: () => void; children: ReactNode }) {
+  const insets = useInsets();
+  const layout = useLayout();
+  const { height } = useWindowDimensions();
+  const widthLimit = sheetMaxWidth(layout);
+  return (
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
+      <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Close" onPress={onClose} />
+      <View style={[styles.sheet, { maxHeight: sheetMaxHeight(height, insets, space.md) }, widthLimit ? { maxWidth: widthLimit, width: '100%', alignSelf: 'center' } : null]}>
+        <ScrollView contentContainerStyle={[styles.sheetContent, sidePadding(space.lg, insets), { paddingBottom: bottomPadding(space.xl, insets, true) }]} keyboardShouldPersistTaps="handled" bounces={false}>
+          <View style={styles.handle} />
+          <View style={styles.sheetHeader}>
+            <View style={styles.flex}>
+              <AppText variant="title" accessibilityRole="header">{title}</AppText>
+              {subtitle ? <AppText variant="body" tone="textSecondary">{subtitle}</AppText> : null}
+            </View>
+            <IconButton icon={CloseIcon} label="Close" onPress={onClose} />
+          </View>
+          {children}
+        </ScrollView>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -52,6 +80,8 @@ export function useToast(): { show: (message: string) => void; toast: ReactNode 
 
 function Toast({ message, onDone }: { message: string; onDone: () => void }) {
   const reduced = useReducedMotion();
+  const insets = useInsets();
+  const touchesBottom = useTouchesBottom();
   const opacity = useRef(new Animated.Value(reduced ? 1 : 0)).current;
   useEffect(() => {
     const seq = Animated.sequence([
@@ -63,7 +93,7 @@ function Toast({ message, onDone }: { message: string; onDone: () => void }) {
     return () => seq.stop();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <Animated.View pointerEvents="none" style={[styles.toast, { opacity }]} accessibilityLiveRegion="polite" accessible accessibilityLabel={message}>
+    <Animated.View pointerEvents="none" style={[styles.toast, { opacity, left: space.md + insets.left, right: space.md + insets.right, bottom: bottomPadding(space.lg, insets, touchesBottom) }]} accessibilityLiveRegion="polite" accessible accessibilityLabel={message}>
       <View style={styles.toastTick}><CheckIcon colour={color.onBrand} size={16} /></View>
       <AppText variant="label" tone="onBrand" style={styles.flex}>{message}</AppText>
     </Animated.View>
@@ -107,10 +137,10 @@ const styles = StyleSheet.create({
   gapXs: { gap: space.xs },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: color.scrim },
   sheet: { backgroundColor: color.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, maxHeight: '100%', overflow: 'hidden' },
-  sheetContent: { paddingHorizontal: space.lg, paddingTop: space.xs, paddingBottom: space.xl + space.md, gap: space.md },
+  sheetContent: { paddingTop: space.xs, gap: space.md },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: color.divider, marginBottom: space.xxs },
   sheetHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs, marginRight: -space.xs },
-  toast: { position: 'absolute', left: space.md, right: space.md, bottom: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: color.textPrimary, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.sm },
+  toast: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: color.textPrimary, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.sm },
   toastTick: { width: 24, height: 24, borderRadius: 12, backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center' },
   skelRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, backgroundColor: color.surface, borderRadius: radius.md, borderWidth: control.hairline, borderColor: color.divider },
   skelStat: { gap: space.xs, padding: space.md, backgroundColor: color.surface, borderRadius: radius.md, borderWidth: control.hairline, borderColor: color.divider },

@@ -5,14 +5,16 @@
  * the look-alike fallback that 1C-3.6 uses when the native launch screen hides (§5.4 of the plan).
  * Back is top-left with the word (spec 08 §5.2). Text never has a scaling cap; the column is at most
  * 480 dp wide and centred, so it also suits tablets and wide windows.
+ * Stage 1C-3.5: real safe-area insets on all four edges (S-1); these screens have no tab bar.
  */
 import type { ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { TOP_INSET } from '../layout';
 import { AppText } from './AppText';
 import { Brand, BrandMark } from './app';
 import { BackButton } from './ScreenScaffold';
 import { color, screenPadding, space } from './tokens';
+import { bottomPadding, sidePadding, topPadding } from './insetRules';
+import { useInsets } from './useInsets';
 import { useLayout } from './useLayout';
 
 const AUTH_WIDTH = 480;
@@ -29,10 +31,11 @@ export function BrandedScreen({ title, subtitle, onBack, backLabel, children, fo
   footer?: ReactNode;
 }) {
   const layout = useLayout();
+  const insets = useInsets();
   const pad = screenPadding[layout.width];
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingHorizontal: pad, paddingTop: TOP_INSET + space.xs }]} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.scroll, sidePadding(pad, insets), { paddingTop: topPadding(space.xs, insets), paddingBottom: bottomPadding(space.xxl, insets, true) }]} keyboardShouldPersistTaps="handled">
         <View style={styles.column}>
           <View style={styles.top}>
             {onBack ? <BackButton onPress={onBack} accessibilityLabel={backLabel ?? 'Back'} /> : <View />}
@@ -52,8 +55,9 @@ export function BrandedScreen({ title, subtitle, onBack, backLabel, children, fo
 
 /** The branded loading screen: the mark, one short line, and a spinner. */
 export function BrandedLoading({ message }: { message: string }) {
+  const insets = useInsets();
   return (
-    <View style={styles.loading} accessible accessibilityLabel={message} accessibilityLiveRegion="polite">
+    <View style={[styles.loading, { paddingTop: topPadding(space.lg, insets), paddingBottom: bottomPadding(space.lg, insets, true) }, sidePadding(space.lg, insets)]} accessible accessibilityLabel={message} accessibilityLiveRegion="polite">
       <BrandMark size={72} />
       <AppText variant="body" tone="textSecondary" align="center">{message}</AppText>
       <ActivityIndicator color={color.brand} />
@@ -63,7 +67,7 @@ export function BrandedLoading({ message }: { message: string }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.bg },
-  scroll: { flexGrow: 1, paddingBottom: space.xxl },
+  scroll: { flexGrow: 1 },
   column: { width: '100%', maxWidth: AUTH_WIDTH, alignSelf: 'center', gap: space.lg },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.xs, minHeight: 48 },
   heading: { gap: space.xs },
