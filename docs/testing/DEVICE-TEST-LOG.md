@@ -389,7 +389,7 @@ Also to repeat after 1C-3.1 (plan §7): D2-11, D2-12, D2-13, MD-09, MD-10 — NO
 
 ## Stage 1C-3.5 — Portrait, landscape and safe areas (checklist written; NOT TESTED)
 
-**Status: no owner-reported device evidence yet; every check below is NOT TESTED.** Code: Stage 1C-3.5, implemented on 29 Nov 2026 and **not committed** (owner approvals B-1 in part, D-1, D-2, D-3). Steps and expected results: [Stage 1C-3 plan §8.1](../stages/STAGE-1C-3-PLAN.md), "ORI" and "TAB".
+**Status: no owner-reported device evidence yet; every check below is NOT TESTED.** Code: Stage 1C-3.5, committed in `ba4f0a7` on 29 Nov 2026 (CI #74 passed) (owner approvals B-1 in part, D-1, D-2, D-3). Steps and expected results: [Stage 1C-3 plan §8.1](../stages/STAGE-1C-3-PLAN.md), "ORI" and "TAB".
 
 **How it is tested until a new build is approved:**
 - **Both phones in Expo Go.** Expo Go already contains `react-native-safe-area-context`. Results from Expo Go are **early evidence**: the final A06 evidence needs the new Android development build (not yet authorised), and the final iPhone evidence needs an iOS build (B-2).

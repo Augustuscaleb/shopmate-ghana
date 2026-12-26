@@ -26,6 +26,17 @@ How we handle known vulnerabilities in third-party packages (SEC-42).
 | Next review | At the next Expo SDK patch release, and no later than 11 December 2026 |
 | Status | 🟡 Open, monitored |
 
+### ADV-003: `cross-spawn` (1 critical, 2 high) and `ws` 7.x (1 high) — fixed 26 Dec 2026
+
+| Field | Value |
+|---|---|
+| Advisories | `cross-spawn` GHSA-ghv9-86vm-4v8m (critical), GHSA-m6qr-m48x-3xhh (high), GHSA-w3gc-668g-rf8f (high): command and argument injection on **Windows** when spawning processes. `ws` GHSA-37g9-w4hg-h9qr (high): memory exhaustion through unbounded automatic pong responses |
+| Where | `/app` only. `cross-spawn` 7.0.6 via `@expo/spawn-async` and `@react-native/debugger-shell`; `ws` 7.5.13 via `react-native`, `metro`, `@react-native/dev-middleware` and `react-devtools-core`. Development and Metro tooling; none of it is in the app bundle |
+| Found | Published after CI #74 (29 Nov 2026). They failed the audit gate on every Dependabot PR on 23 Dec 2026, and the gate failed on the committed `ba4f0a7` lockfile when re-run on 26 Dec 2026 |
+| Fix (owner-approved increment 0, 26 Dec 2026) | `npm update cross-spawn ws --package-lock-only` in `/app`: `cross-spawn` 7.0.6 → **7.1.2**, `ws` 7.5.13 → **7.5.16**, and Expo's nested `ws` 8.23.0 → 8.23.4. Every new version is inside the range its dependants already declare (`^7.0.6`; `^7.5.10` / `^7`; `^8.0.0` / `^8.12.1`), so `package.json` is unchanged and no `overrides` are used. No exception added |
+| Verified | Audit gate passes in `/` and `/app`; typecheck; database 1051/1051, API 231/231, app 190/190; secret scan; Android bundle export (723 modules) and bundle secret scan |
+| Status | ✅ Fixed |
+
 ### ADV-002: `picomatch` ReDoS (high), temporary CI exception
 
 | Field | Value |
@@ -43,7 +54,7 @@ How we handle known vulnerabilities in third-party packages (SEC-42).
 | Release policy (newer-release check) | At approval the gate recorded the newest stable release of **every** major line on the npm registry: `1.2.0`, `2.3.2`, `3.0.2`, `4.0.7`. Any published **stable** release (plain `x.y.z`) fails the gate if its major line isn't in that snapshot (a new line, above or below, e.g. `0.x`, `5.x`) or if it's newer than the recorded latest for its line (e.g. `1.2.1`, `2.3.3`, `3.0.3`, `4.0.8`). So no stable release on any line can be overlooked. Pre-release versions (e.g. `4.0.8-beta.1`) aren't considered. The registry response itself must be complete and well formed: every entry must be a valid version string (malformed entries fail, they aren't dropped), it must contain at least one stable version, and all four snapshot versions must be present (otherwise the response is treated as truncated or wrong, and the gate fails). A failure means: check whether the release fixes GHSA-fc5q-39xc-vjpf, then upgrade or ask the owner to re-approve |
 | First recorded | 17 November 2026 |
 | Next review | When `picomatch` publishes a new release (CI will fail and prompt it), and no later than **17 December 2026** |
-| Status | 🟡 Open, temporary exception until 17 Dec 2026 |
+| Status | 🟡 Open, temporary exception until 17 Dec 2026. **26 Dec 2026:** the gate reports the exception as no longer needed (no `picomatch` copy in either lockfile is affected any more). Removing the exception from `scripts/audit-gate.mjs` is a separate change, for the owner's approval |
 
 ## Review history
 
@@ -51,6 +62,7 @@ How we handle known vulnerabilities in third-party packages (SEC-42).
 |---|---|---|---|
 | 2026-11-11 | 0 | 3 moderate (ADV-001) | Recorded at Stage 1A; CI high/critical gate added in Stage 1B |
 | 2026-11-17 | 5 high (ADV-002) | 25–26 high (ADV-002), 2 moderate (ADV-001) | New picomatch advisory failed CI #34. Temporary, ID-specific exception approved until 17 Dec 2026 |
+| 2026-12-26 | 0 blocking; ADV-002 exception unused | Before the fix: 1 critical and 3 high (ADV-003). After: 0 blocking; 2 moderate `minimatch` (ADV-001), 1 moderate `terser`, 1 low `node-forge` | ADV-003 fixed by a lockfile-only update (increment 0) |
 
 ## Dependabot proposals: owner decides; Claude does not merge, close or dismiss (requirement R-5)
 
